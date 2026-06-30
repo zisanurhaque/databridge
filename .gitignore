@@ -23,6 +23,10 @@
 # misc
 .DS_Store
 *.pem
+.vscode/
+.idea/
+*.swp
+*.swo
 
 # debug
 npm-debug.log*
@@ -30,8 +34,15 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (keep example files safe to commit)
 .env*
+!.env.example
+!.env.sample
+
+# cache and build artifacts
+.eslintcache
+.turbo/
+.cache/
 
 # vercel
 .vercel
