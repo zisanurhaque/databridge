@@ -1,33 +1,44 @@
-import React, { useState, useEffect } from 'react';
-import { useMetrics } from '../../hooks/useMetrics';
-import { useAppState } from '../../context/AppStateContext';
+import React, { useEffect, useState } from "react";
+import { FaArrowUp, FaBox, FaPercent, FaShoppingCart } from "react-icons/fa";
 import {
-  BarChart,
   Bar,
+  BarChart,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  LineChart,
-  Line
-} from 'recharts';
-import { MONTHLY_TREND_MOCK, SALES_BY_CATEGORY_MOCK } from '../../lib/mock/data';
-import { FaPercent, FaBuilding, FaChartBar, FaReceipt } from 'react-icons/fa';
+} from "recharts";
+import { useAppState } from "../../context/AppStateContext";
+import { useMetrics } from "../../hooks/useMetrics";
+import {
+  MONTHLY_TREND_MOCK,
+  SALES_BY_CATEGORY_MOCK,
+} from "../../lib/mock/data";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../ui/Card";
+import { Table } from "../ui/Table";
 
 export const AnalyticsPanel: React.FC = () => {
   const metrics = useMetrics();
   const { products, orders } = useAppState();
 
-  const [salesByCategory, setSalesByCategory] = useState<any[]>(SALES_BY_CATEGORY_MOCK);
+  const [salesByCategory, setSalesByCategory] = useState(
+    SALES_BY_CATEGORY_MOCK,
+  );
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const res = await fetch('/api/dashboard/stats');
+        const res = await fetch("/api/dashboard/stats");
         if (res.ok) {
           const stats = await res.json();
           if (stats.salesByCategory && stats.salesByCategory.length > 0) {
@@ -35,188 +46,351 @@ export const AnalyticsPanel: React.FC = () => {
           }
         }
       } catch (err) {
-        console.error('Failed to fetch analytics metrics:', err);
+        console.error("Failed to fetch analytics metrics:", err);
       }
     };
     fetchStats();
   }, [products, orders]);
 
-  const formattedRevenue = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD'
-  }).format(metrics.totalRevenue);
-
-  const formattedProfit = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD'
+  const formattedProfit = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
   }).format(metrics.grossProfit);
 
-  const formattedCOGS = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD'
+  const formattedCOGS = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
   }).format(metrics.totalCOGS);
 
-  const averageOrderValue = orders.length > 0
-    ? (metrics.totalRevenue / orders.filter(o => o.status !== 'cancelled').length)
-    : 0;
+  const averageOrderValue =
+    orders.length > 0
+      ? metrics.totalRevenue /
+        orders.filter((o) => o.status !== "cancelled").length
+      : 0;
 
-  const formattedAOV = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD'
+  const formattedAOV = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
   }).format(averageOrderValue);
 
+  const tableColumns = [
+    {
+      header: "Product",
+      render: (prod: (typeof products)[0]) => (
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-secondary-50/50 border border-secondary-100/40 flex items-center justify-center">
+            <FaBox className="h-4 w-4 text-secondary-400" />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-secondary-900">{prod.name}</p>
+            <p className="text-[11px] font-medium text-secondary-400">
+              {prod.brand} • {prod.sku}
+            </p>
+          </div>
+        </div>
+      ),
+      className: "w-1/3",
+    },
+    {
+      header: "COGS",
+      render: (prod: (typeof products)[0]) => (
+        <p className="text-sm font-semibold text-secondary-500 text-right">
+          ${prod.cost.toFixed(2)}
+        </p>
+      ),
+      className: "text-right",
+    },
+    {
+      header: "Retail",
+      render: (prod: (typeof products)[0]) => (
+        <p className="text-sm font-bold text-secondary-900 text-right">
+          ${prod.price.toFixed(2)}
+        </p>
+      ),
+      className: "text-right",
+    },
+    {
+      header: "Markup",
+      render: (prod: (typeof products)[0]) => {
+        const markup = ((prod.price - prod.cost) / prod.cost) * 100;
+        return (
+          <div className="flex justify-center">
+            <span
+              className={`px-2 py-1 rounded-lg text-[11px] font-extrabold ${markup > 50 ? "bg-emerald-50 text-emerald-700 border border-emerald-100/60" : "bg-primary-50 text-primary-700 border border-primary-100/60"}`}
+            >
+              +{markup.toFixed(0)}%
+            </span>
+          </div>
+        );
+      },
+      className: "text-center",
+    },
+    {
+      header: "Units Sold",
+      render: (prod: (typeof products)[0]) => (
+        <p className="text-sm font-semibold text-secondary-600 text-right">
+          {prod.sales30Days}
+        </p>
+      ),
+      className: "text-right",
+    },
+    {
+      header: "Gross Profit",
+      render: (prod: (typeof products)[0]) => {
+        const profit = (prod.price - prod.cost) * prod.sales30Days;
+        return (
+          <p className="text-sm font-extrabold text-emerald-600 text-right">
+            ${profit.toLocaleString()}
+          </p>
+        );
+      },
+      className: "text-right",
+    },
+  ];
+
   return (
-    <div className="space-y-6 select-none animate-fade-in">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+    <div className="space-y-8 select-none animate-fade-in pb-12">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <h1 className="text-2xl font-extrabold text-secondary-900 tracking-tight">
+            Analytics
+          </h1>
+          <p className="text-secondary-500 text-sm mt-1 font-medium">
+            Monitor business performance and inventory health.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold text-secondary-400">
+          <span className="flex items-center gap-1 bg-secondary-50/50 px-3 py-1.5 rounded-xl border border-secondary-100/40">
+            <FaArrowUp className="h-3 w-3 text-emerald-500" />
+            Last 30 Days
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Storefront Profit', value: formattedProfit, sub: 'Gross Profit', icon: FaBuilding, color: 'text-success-600 bg-success-50 border-success-100' },
-          { label: 'Total COGS Outlay', value: formattedCOGS, sub: 'Cost of Goods Sold', icon: FaReceipt, color: 'text-danger-600 bg-danger-50 border-danger-100' },
-          { label: 'Gross Profit Margin', value: `${metrics.marginPercentage.toFixed(1)}%`, sub: 'Store Net Average', icon: FaPercent, color: 'text-primary-600 bg-primary-50 border-primary-100' },
-          { label: 'Average Order Value', value: formattedAOV, sub: 'Per checkout basket', icon: FaChartBar, color: 'text-accent-600 bg-accent-50 border-accent-100' }
+          {
+            label: "Gross Profit",
+            value: formattedProfit,
+            sub: "Store net",
+            icon: FaArrowUp,
+            color: "text-emerald-600",
+            bg: "bg-emerald-50",
+            trend: "+12.5%",
+          },
+          {
+            label: "Total COGS",
+            value: formattedCOGS,
+            sub: "Cost of goods",
+            icon: FaBox,
+            color: "text-secondary-600",
+            bg: "bg-secondary-50",
+            trend: "+3.2%",
+          },
+          {
+            label: "Profit Margin",
+            value: `${metrics.marginPercentage.toFixed(1)}%`,
+            sub: "Net average",
+            icon: FaPercent,
+            color: "text-primary-600",
+            bg: "bg-primary-50",
+            trend: "+1.8 pts",
+          },
+          {
+            label: "AOV",
+            value: formattedAOV,
+            sub: "Avg order value",
+            icon: FaShoppingCart,
+            color: "text-indigo-600",
+            bg: "bg-indigo-50",
+            trend: "+8.3%",
+          },
         ].map((item, i) => {
           const Icon = item.icon;
           return (
-            <div key={i} className="bg-white p-5 rounded-2xl border border-secondary-200 shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold text-secondary-400 uppercase tracking-wider block mb-1">
-                  {item.label}
-                </span>
-                <h3 className="text-2xl font-extrabold text-secondary-900 tracking-tight">
-                  {item.value}
-                </h3>
-                <span className="text-[10px] font-medium text-secondary-400 block mt-1.5">
-                  {item.sub}
-                </span>
-              </div>
-              <div className={`p-2.5 rounded-xl border ${item.color}`}>
-                <Icon className="h-5 w-5" />
-              </div>
-            </div>
+            <Card key={i} hoverable>
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-[10px] font-black text-secondary-400 uppercase tracking-[0.15em]">
+                      {item.label}
+                    </p>
+                    <h3 className="text-2xl font-extrabold text-secondary-900 tracking-tight mt-1">
+                      {item.value}
+                    </h3>
+                  </div>
+                  <div className={`${item.bg} ${item.color} p-3 rounded-xl`}>
+                    <Icon className="h-5 w-5" />
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between pt-4 border-t border-secondary-100/30">
+                  <p className="text-[11px] font-medium text-secondary-400">
+                    {item.sub}
+                  </p>
+                  <span className="flex items-center gap-1 text-[10px] font-extrabold text-emerald-600">
+                    <FaArrowUp className="h-2.5 w-2.5" />
+                    {item.trend}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
           );
         })}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-secondary-200 shadow-xs flex flex-col justify-between">
-          <div>
-            <h4 className="text-sm font-extrabold text-secondary-900 tracking-tight">
-              Monthly Financial Trajectory
-            </h4>
-            <p className="text-[11px] font-semibold text-secondary-400 mb-4">
-              Revenue growth streams mapped alongside cumulative margins.
-            </p>
-          </div>
-
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={MONTHLY_TREND_MOCK} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <XAxis dataKey="month" stroke="#94a3b8" fontSize={10} fontWeight={600} tickLine={false} axisLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={10} fontWeight={600} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v / 1000}k`} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '11px', fontWeight: 600 }}
-                  formatter={(value) => [`$${value}`, '']}
-                />
-                <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', fontWeight: 600 }} />
-                <Bar dataKey="revenue" name="Total Revenue" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="margin" name="Profit Margin" fill="#10b981" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl border border-secondary-200 shadow-xs flex flex-col justify-between">
-          <div>
-            <h4 className="text-sm font-extrabold text-secondary-900 tracking-tight">
-              Catalog Value Shares
-            </h4>
-            <p className="text-[11px] font-semibold text-secondary-400 mb-4">
-              Proportional share of total active revenue by inventory catalog.
-            </p>
-          </div>
-
-          <div className="h-56 w-full flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={salesByCategory}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={4}
-                  dataKey="value"
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Monthly Trajectory</CardTitle>
+            <CardDescription>
+              Revenue and profit performance over time
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={MONTHLY_TREND_MOCK}
+                  margin={{ top: 20, right: 20, left: 0, bottom: 0 }}
                 >
-                  {salesByCategory.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color || '#6366f1'} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '11px', fontWeight: 600 }}
-                  formatter={(value) => [`$${value}`, 'Share']}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+                  <XAxis
+                    dataKey="month"
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    fontWeight={700}
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={10}
+                  />
+                  <YAxis
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    fontWeight={700}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(v) => `$${v / 1000}k`}
+                    tickMargin={10}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "rgba(99, 102, 241, 0.05)" }}
+                    contentStyle={{
+                      backgroundColor: "#fff",
+                      borderRadius: "12px",
+                      border: "1px solid rgba(148, 163, 184, 0.2)",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                    }}
+                    itemStyle={{ fontWeight: 800, fontSize: "12px" }}
+                    formatter={(value) => [`$${value.toLocaleString()}`, ""]}
+                  />
+                  <Legend
+                    verticalAlign="top"
+                    height={36}
+                    iconType="circle"
+                    iconSize={8}
+                    wrapperStyle={{ fontSize: "11px", fontWeight: 700 }}
+                  />
+                  <Bar
+                    dataKey="revenue"
+                    name="Revenue"
+                    fill="#6366f1"
+                    radius={[6, 6, 0, 0]}
+                    barSize={32}
+                  />
+                  <Bar
+                    dataKey="margin"
+                    name="Profit"
+                    fill="#10b981"
+                    radius={[6, 6, 0, 0]}
+                    barSize={32}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
 
-          <div className="space-y-1.5 mt-3">
-            {salesByCategory.map((cat, i) => (
-              <div key={i} className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cat.color }} />
-                  <span className="font-semibold text-secondary-600">{cat.name}</span>
+        <Card>
+          <CardHeader>
+            <CardTitle>Category Mix</CardTitle>
+            <CardDescription>Revenue share by category</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="h-56 w-full flex items-center justify-center">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={salesByCategory}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={58}
+                    outerRadius={78}
+                    paddingAngle={6}
+                    dataKey="value"
+                  >
+                    {salesByCategory.map((entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={entry.color || "#6366f1"}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#fff",
+                      borderRadius: "12px",
+                      border: "1px solid rgba(148, 163, 184, 0.2)",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                    }}
+                    formatter={(value) => [`$${value.toLocaleString()}`, ""]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="space-y-2">
+              {salesByCategory.map((cat, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between text-[12px]"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: cat.color }}
+                    />
+                    <span className="font-semibold text-secondary-700">
+                      {cat.name}
+                    </span>
+                  </div>
+                  <span className="font-extrabold text-secondary-900">
+                    ${cat.value.toLocaleString()}
+                  </span>
                 </div>
-                <span className="font-extrabold text-secondary-900">${cat.value.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="bg-white rounded-2xl border border-secondary-200 shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-secondary-100 bg-secondary-50/50">
-          <h4 className="text-xs font-bold text-secondary-900">
-            Channel Margin Analysis Breakdown (COGS vs Retail)
-          </h4>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-secondary-50 border-b border-secondary-100">
-                <th className="p-4 text-[10px] font-bold text-secondary-400 uppercase tracking-wider">Product Spec</th>
-                <th className="p-4 text-[10px] font-bold text-secondary-400 uppercase tracking-wider text-right">Cost (COGS)</th>
-                <th className="p-4 text-[10px] font-bold text-secondary-400 uppercase tracking-wider text-right">Retail price</th>
-                <th className="p-4 text-[10px] font-bold text-secondary-400 uppercase tracking-wider text-center">Gross Markup</th>
-                <th className="p-4 text-[10px] font-bold text-secondary-400 uppercase tracking-wider text-right">Cumulative Sales</th>
-                <th className="p-4 text-[10px] font-bold text-secondary-400 uppercase tracking-wider text-right">Channel gross profit</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-secondary-100">
-              {products.slice(0, 5).map((prod) => {
-                const markup = ((prod.price - prod.cost) / prod.cost) * 100;
-                const channelProfit = (prod.price - prod.cost) * prod.sales30Days;
-
-                return (
-                  <tr key={prod.id} className="hover:bg-secondary-50/30 text-xs">
-                    <td className="p-4">
-                      <span className="font-bold text-secondary-800 block">{prod.name}</span>
-                      <span className="text-[10px] font-medium text-secondary-400">{prod.brand} • {prod.sku}</span>
-                    </td>
-                    <td className="p-4 text-right text-secondary-500 font-semibold">${prod.cost.toFixed(2)}</td>
-                    <td className="p-4 text-right text-secondary-900 font-bold">${prod.price.toFixed(2)}</td>
-                    <td className="p-4 text-center">
-                      <span className="bg-primary-50 text-primary-700 px-2 py-0.5 rounded-lg font-bold">
-                        +{markup.toFixed(0)}%
-                      </span>
-                    </td>
-                    <td className="p-4 text-right text-secondary-600 font-semibold">{prod.sales30Days} units</td>
-                    <td className="p-4 text-right text-success-600 font-extrabold">${channelProfit.toFixed(2)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Margin Breakdown</CardTitle>
+          <CardDescription>Top products by profitability</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table
+            data={products.slice(0, 5)}
+            columns={tableColumns}
+            keyExtractor={(prod) => prod.id}
+            className="border-0 shadow-none"
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 };

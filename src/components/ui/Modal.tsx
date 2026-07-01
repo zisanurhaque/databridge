@@ -55,11 +55,11 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }}
-            className={`relative w-full ${sizeClasses[size]} rounded-2xl bg-white p-6 shadow-2xl border border-secondary-100 flex flex-col`}
+            className={`relative w-full ${sizeClasses[size]} rounded-2xl bg-white p-6 shadow-2xl border border-secondary-100/50 flex flex-col`}
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-secondary-100 pb-4 mb-5">
-              <h3 className="text-lg font-bold tracking-tight text-secondary-900 font-sans">
+            <div className="flex items-center justify-between border-b border-secondary-100/40 pb-4 mb-5">
+              <h3 className="text-lg font-extrabold tracking-tight text-secondary-900 font-sans">
                 {title}
               </h3>
               <button

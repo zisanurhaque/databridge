@@ -31,22 +31,22 @@ export function Table<T>({
 
   return (
     <div
-      className={`w-full overflow-x-auto rounded-2xl border border-secondary-150 bg-white shadow-xs ${className}`}
+      className={`w-full overflow-x-auto rounded-2xl border border-secondary-100/60 bg-white shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] ${className}`}
     >
       <table className="w-full text-left border-collapse font-sans text-sm">
         <thead>
-          <tr className="border-b border-secondary-100 bg-secondary-50/75">
+          <tr className="border-b border-secondary-100/40 bg-secondary-50/30">
             {columns.map((col, idx) => (
               <th
                 key={idx}
-                className={`py-3.5 px-5 text-xs font-bold text-secondary-500 uppercase tracking-wider ${col.className || ""}`}
+                className={`py-3.5 px-5 text-[10px] font-black text-secondary-400 uppercase tracking-[0.15em] ${col.className || ""}`}
               >
                 {col.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-secondary-100">
+        <tbody className="divide-y divide-secondary-100/30">
           {isLoading ? (
             Array.from({ length: 5 }).map((_, rIdx) => (
               <tr
