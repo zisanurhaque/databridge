@@ -3,19 +3,18 @@
 import React, { use, useEffect, useState } from 'react';
 import { useAppState } from '../../../context/AppStateContext';
 import { Button } from '../../../components/ui/Button';
-import { Card, CardContent } from '../../../components/ui/Card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { Order } from '../../../types';
-import { 
-  FaCheckCircle, 
-  FaMapMarkerAlt, 
-  FaCreditCard, 
-  FaCalendar, 
-  FaShoppingBag, 
-  FaArrowLeft, 
-  FaExternalLinkAlt,
+import {
+  FaCheckCircle,
+  FaMapMarkerAlt,
+  FaCreditCard,
+  FaCalendar,
+  FaShoppingBag,
+  FaArrowLeft,
   FaChevronRight,
-  FaPrint
+  FaPrint,
 } from 'react-icons/fa';
 
 export default function OrderConfirmationPage({ params }: { params?: Promise<{ id: string }> }) {
@@ -24,10 +23,8 @@ export default function OrderConfirmationPage({ params }: { params?: Promise<{ i
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Use params.id if available (when navigated via URL), otherwise use selectedOrderId from context
   const resolvedParams = params ? use(params) : null;
   const id = resolvedParams?.id || selectedOrderId;
-
 
   useEffect(() => {
     if (!id) {
@@ -38,16 +35,17 @@ export default function OrderConfirmationPage({ params }: { params?: Promise<{ i
     const fetchOrderDetails = async () => {
       try {
         setLoading(true);
+        setError(null);
         const res = await fetch(`/api/orders/${id}`);
         if (res.ok) {
           const data = await res.json();
           setOrder(data);
         } else {
-          setError(`Could not find order with ID ${id}`);
+          setError('Could not find order details.');
         }
       } catch (err) {
-        console.error('Failed to fetch order details:', err);
-        setError('Connection error fetching order details.');
+        console.error('Failed to fetch order:', err);
+        setError('Connection error loading order.');
       } finally {
         setLoading(false);
       }
@@ -56,223 +54,258 @@ export default function OrderConfirmationPage({ params }: { params?: Promise<{ i
     fetchOrderDetails();
   }, [id]);
 
-  // Handle case where no order was passed or found
-  if (!id || error) {
-    return (
-      <div className="w-full max-w-xl mx-auto px-4 py-16 text-center font-sans">
-        <div className="inline-flex p-4 bg-danger-50 rounded-full text-danger-600 mb-6 border border-danger-100">
-          <FaCheckCircle className="h-10 w-10 text-danger-500" />
-        </div>
-        <h2 className="text-2xl font-extrabold text-neutral-900 tracking-tight">Order Confirmation Missing</h2>
-        <p className="mt-2 text-sm text-neutral-500 max-w-md mx-auto leading-relaxed">
-          {error || 'No active order transaction was found to verify. Please browse the shop catalogue.'}
-        </p>
-        <div className="mt-8 flex gap-3 justify-center">
-          <Button variant="outline" size="sm" onClick={() => setActiveTab('order-history')}>
-            View Order History
-          </Button>
-          <Button variant="primary" size="sm" onClick={() => setActiveTab('shop')}>
-            Go to Shopfront
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className="w-full max-w-3xl mx-auto px-4 py-16 text-center font-sans animate-pulse">
-        <div className="h-12 w-12 bg-neutral-200 rounded-full mx-auto mb-4" />
-        <div className="h-6 w-48 bg-neutral-200 mx-auto rounded mb-3" />
-        <div className="h-4 w-64 bg-neutral-200 mx-auto rounded" />
-      </div>
-    );
-  }
-
-  if (!order) {
-    return null;
-  }
-
-  const getOrderStatusBadge = (status: Order['orderStatus']) => {
-    switch (status) {
-      case 'pending': return <Badge variant="warning">Order Placed</Badge>;
-      case 'processing': return <Badge variant="primary">Processing</Badge>;
-      case 'shipped': return <Badge variant="info">Shipped</Badge>;
-      case 'delivered': return <Badge variant="success">Delivered</Badge>;
-      default: return <Badge variant="danger">Cancelled</Badge>;
-    }
+  const getOrderStatusBadge = (status: Order['orderStatus'] | Order['status']) => {
+    const statusMap: Record<string, { label: string; variant: 'warning' | 'primary' | 'info' | 'success' | 'danger' }> = {
+      pending: { label: 'Order Placed', variant: 'warning' },
+      processing: { label: 'Processing', variant: 'primary' },
+      shipped: { label: 'Shipped', variant: 'info' },
+      delivered: { label: 'Delivered', variant: 'success' },
+      cancelled: { label: 'Cancelled', variant: 'danger' },
+    };
+    const config = statusMap[status as string] || statusMap.pending;
+    return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
   const getPaymentStatusBadge = (status: Order['paymentStatus']) => {
-    switch (status) {
-      case 'paid': return <Badge variant="success">Paid</Badge>;
-      case 'pending': return <Badge variant="warning">Cash Awaiting</Badge>;
-      case 'failed': return <Badge variant="danger">Failed</Badge>;
-      default: return <Badge variant="gray">Refunded</Badge>;
-    }
+    const paymentMap: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'gray' }> = {
+      paid: { label: 'Paid', variant: 'success' },
+      pending: { label: 'Cash on Delivery', variant: 'warning' },
+      failed: { label: 'Failed', variant: 'danger' },
+      refunded: { label: 'Refunded', variant: 'gray' },
+    };
+    const config = paymentMap[status] || paymentMap.pending;
+    return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
-  return (
-    <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-10 font-sans animate-fade-in select-none">
-      
-      {/* Success Visual Banner */}
-      <div className="text-center mb-8">
-        <div className="inline-flex p-4 bg-success-50 rounded-full text-success-600 mb-4 border border-success-100 animate-bounce">
-          <FaCheckCircle className="h-12 w-12" />
+  if (loading) {
+    return (
+      <div className="w-full max-w-4xl mx-auto px-6 py-20 text-center font-sans animate-fade-in">
+        <div className="inline-flex p-5 bg-secondary-100 rounded-3xl mb-6 animate-pulse">
+          <div className="h-12 w-12" />
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900">
+        <div className="space-y-3">
+          <div className="h-8 w-64 bg-secondary-100 rounded-lg mx-auto" />
+          <div className="h-5 w-96 bg-secondary-100 rounded-lg mx-auto" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!id || error || !order) {
+    return (
+      <div className="w-full max-w-xl mx-auto px-6 py-20 text-center font-sans animate-fade-in">
+        <div className="inline-flex p-5 bg-danger-50 rounded-3xl border border-danger-100 mb-6">
+          <FaCheckCircle className="h-10 w-10 text-danger-500" />
+        </div>
+        <h2 className="text-2xl font-extrabold tracking-tight text-secondary-900 mb-2">
+          Order Not Found
+        </h2>
+        <p className="text-sm text-secondary-500 max-w-md mx-auto mb-8">
+          {error || "We couldn't find an order with that ID."}
+        </p>
+        <div className="flex flex-wrap gap-3 justify-center">
+          <Button
+            variant="outline"
+            leftIcon={<FaArrowLeft className="h-4 w-4" />}
+            onClick={() => {
+              setSelectedOrderId(null);
+              setActiveTab('order-history');
+            }}
+          >
+            View Order History
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              setSelectedOrderId(null);
+              setActiveTab('shop');
+            }}
+          >
+            Continue Shopping
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full max-w-4xl mx-auto px-6 py-12 font-sans animate-fade-in select-none">
+      <div className="text-center mb-12">
+        <div className="inline-flex p-5 bg-success-50 rounded-3xl border border-success-100 mb-6">
+          <FaCheckCircle className="h-12 w-12 text-success-600" />
+        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-secondary-900 mb-2">
           Order Confirmed!
         </h1>
-        <p className="text-sm text-neutral-500 mt-2 max-w-md mx-auto leading-relaxed">
-          Thank you for your purchase. Your order <span className="font-bold text-neutral-800 font-mono">#{order.orderNumber || order.id}</span> is successfully registered and awaiting full-stack dispatch.
+        <p className="text-sm text-secondary-500 font-medium max-w-lg mx-auto">
+          Thank you for your purchase! Your order{' '}
+          <span className="font-extrabold text-secondary-800 font-mono">
+            #{order.orderNumber || order.id}
+          </span>{' '}
+          is being processed.
         </p>
       </div>
 
-      <div className="space-y-6">
-        {/* Invoice details */}
-        <Card className="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm">
-          <CardContent className="p-6 divide-y divide-neutral-100">
-            {/* Metadata Header */}
-            <div className="pb-4 flex flex-wrap gap-4 items-center justify-between">
-              <div className="space-y-1">
-                <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider block">Order Receipt Number</span>
-                <span className="text-sm font-extrabold text-neutral-900 font-mono">{order.orderNumber || order.id}</span>
+      <div className="space-y-5">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+              Order Information
+              <div className="flex items-center gap-3">
+                {getOrderStatusBadge(order.orderStatus || order.status)}
               </div>
-              <div className="flex gap-2">
-                <div className="text-right">
-                  <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider block">Fulfillment Status</span>
-                  <div className="mt-0.5">{getOrderStatusBadge(order.orderStatus || order.status)}</div>
-                </div>
-                <div className="text-right ml-3">
-                  <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider block">Payment Status</span>
-                  <div className="mt-0.5">{getPaymentStatusBadge(order.paymentStatus)}</div>
-                </div>
+            </CardTitle>
+            <CardDescription>Order #{order.orderNumber || order.id}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-secondary-50 rounded-xl border border-secondary-100">
+                <FaCalendar className="h-5 w-5 text-secondary-500" />
               </div>
-            </div>
-
-            {/* Time / Date log */}
-            <div className="py-4 flex gap-4 items-center">
-              <FaCalendar className="h-5 w-5 text-neutral-400 shrink-0" />
-              <div>
-                <span className="text-xs font-bold text-neutral-700 block">Transaction Registered</span>
-                <span className="text-xs text-neutral-500 font-medium">
-                  {new Date(order.createdAt || order.orderDate || '').toLocaleString([], {
+              <div className="space-y-0.5">
+                <p className="text-xs font-extrabold text-secondary-400 uppercase tracking-wider">
+                  Date Placed
+                </p>
+                <p className="text-sm text-secondary-800 font-medium">
+                  {new Date(order.createdAt || order.orderDate || '').toLocaleDateString([], {
                     weekday: 'long',
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
                     hour: 'numeric',
-                    minute: '2-digit'
+                    minute: '2-digit',
                   })}
-                </span>
+                </p>
               </div>
             </div>
 
-            {/* Destination details */}
-            <div className="py-4 flex gap-4 items-start">
-              <FaMapMarkerAlt className="h-5 w-5 text-neutral-400 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="text-xs font-bold text-neutral-700 block">Shipping & Dropoff Destination</span>
-                <div className="text-xs text-neutral-500 font-semibold space-y-0.5">
-                  <p className="text-neutral-800 font-bold">{order.shippingAddress.name}</p>
-                  <p>{order.shippingAddress.address || order.shippingAddress.street}</p>
-                  <p>{order.shippingAddress.city}, {order.shippingAddress.state || 'Sandbox State'} {order.shippingAddress.zip || '00000'}</p>
-                  <p className="text-neutral-400">Phone Contact: {order.shippingAddress.phone}</p>
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-secondary-50 rounded-xl border border-secondary-100">
+                <FaMapMarkerAlt className="h-5 w-5 text-secondary-500" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-xs font-extrabold text-secondary-400 uppercase tracking-wider">
+                  Shipping Address
+                </p>
+                <div className="text-sm text-secondary-700 font-medium space-y-0.5">
+                  <p className="font-bold text-secondary-900">{order.shippingAddress.name}</p>
+                  <p>{order.shippingAddress.street || order.shippingAddress.address}</p>
+                  <p>
+                    {order.shippingAddress.city}, {order.shippingAddress.state || 'CA'}{' '}
+                    {order.shippingAddress.zip || '00000'}
+                  </p>
+                  {order.shippingAddress.phone && (
+                    <p className="text-xs text-secondary-500 mt-1">
+                      Phone: {order.shippingAddress.phone}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Payment channel */}
-            <div className="py-4 flex gap-4 items-center">
-              <FaCreditCard className="h-5 w-5 text-neutral-400 shrink-0" />
-              <div>
-                <span className="text-xs font-bold text-neutral-700 block">Payment Instrument Chosen</span>
-                <span className="text-xs text-neutral-500 font-medium uppercase">
-                  {order.paymentMethod === 'cod' ? 'Cash on Delivery (COD)' : 'Secure Online Gateway'}
-                </span>
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-secondary-50 rounded-xl border border-secondary-100">
+                <FaCreditCard className="h-5 w-5 text-secondary-500" />
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Purchase breakdown */}
-        <Card className="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm">
-          <CardContent className="p-6 space-y-4">
-            <h3 className="text-sm font-extrabold text-neutral-900 border-b border-neutral-100 pb-3">
-              Purchase Items Breakdown
-            </h3>
-
-            {/* List of items */}
-            <div className="divide-y divide-neutral-100">
-              {order.items.map((item, index) => (
-                <div key={index} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <img 
-                      src={item.image || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=100'} 
-                      alt={item.name} 
-                      referrerPolicy="no-referrer"
-                      className="h-8 w-8 rounded-md object-cover bg-neutral-50 border border-neutral-100 flex-shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <span className="text-xs font-bold text-neutral-800 block truncate leading-tight">{item.name}</span>
-                      <span className="text-[10px] text-neutral-400 block font-medium">Qty: {item.qty || item.quantity}</span>
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-neutral-900 font-mono whitespace-nowrap">
-                    ${((item.price) * (item.qty || item.quantity || 1)).toFixed(2)}
+              <div className="space-y-0.5">
+                <p className="text-xs font-extrabold text-secondary-400 uppercase tracking-wider">
+                  Payment Method
+                </p>
+                <div className="text-sm text-secondary-700 font-medium flex items-center gap-2">
+                  <span>
+                    {order.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Credit Card'}
                   </span>
+                  {getPaymentStatusBadge(order.paymentStatus)}
                 </div>
-              ))}
-            </div>
-
-            {/* Total balance */}
-            <div className="border-t border-neutral-100 pt-4 flex justify-between items-center bg-neutral-50 p-4 rounded-xl">
-              <span className="text-xs font-bold text-neutral-700">Total Amount Invoiced:</span>
-              <span className="text-base font-extrabold text-primary-600 font-mono">${order.totalAmount.toFixed(2)}</span>
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Control actions */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Order Items</CardTitle>
+            <CardDescription>What you ordered</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-3">
+              {order.items.map((item, index) => {
+                const itemQty = item.qty || item.quantity || 1;
+                const itemTotal = item.price * itemQty;
+                return (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between gap-3 py-2"
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <img
+                        src={item.image || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=100'}
+                        alt={item.name}
+                        referrerPolicy="no-referrer"
+                        className="h-12 w-12 rounded-xl object-cover bg-secondary-100 border border-secondary-200 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-secondary-900 truncate leading-snug">
+                          {item.name}
+                        </p>
+                        <p className="text-xs text-secondary-500 font-medium">
+                          Qty: {itemQty}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-sm font-extrabold text-secondary-900 font-mono shrink-0">
+                      ${itemTotal.toFixed(2)}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="border-t border-secondary-100 pt-4 mt-2">
+              <div className="flex items-center justify-between bg-secondary-50 p-4 rounded-xl border border-secondary-100">
+                <span className="text-sm font-extrabold uppercase tracking-wider text-secondary-900">
+                  Total
+                </span>
+                <span className="text-xl font-extrabold text-primary-600 font-mono">
+                  ${order.totalAmount.toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
           <Button
             variant="outline"
-            size="sm"
+            leftIcon={<FaArrowLeft className="h-4 w-4" />}
             onClick={() => {
               setSelectedOrderId(null);
               setActiveTab('shop');
             }}
-            className="text-xs"
+            className="text-sm"
           >
-            <FaArrowLeft className="h-4 w-4 mr-1.5" />
-            <span>Return to Shopfront</span>
+            Continue Shopping
           </Button>
 
           <div className="flex gap-2">
             <Button
               variant="outline"
-              size="sm"
+              rightIcon={<FaChevronRight className="h-4 w-4" />}
               onClick={() => {
                 setSelectedOrderId(null);
                 setActiveTab('order-history');
               }}
-              className="text-xs"
+              className="text-sm"
             >
-              <span>View Order History</span>
-              <FaChevronRight className="h-4 w-4 ml-1" />
+              View All Orders
             </Button>
-            
             <Button
               variant="outline"
-              size="sm"
+              leftIcon={<FaPrint className="h-4 w-4" />}
               onClick={() => window.print()}
-              className="text-xs text-neutral-600 hover:text-neutral-800"
-            >
-              <FaPrint className="h-4 w-4" />
-            </Button>
+            />
           </div>
         </div>
-
       </div>
     </div>
   );

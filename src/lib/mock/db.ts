@@ -6,7 +6,7 @@ import { MOCK_USERS } from './users';
 // In-memory session arrays. These will reset on server restart, which is expected at this stage.
 export let productsDb: Product[] = [...MOCK_PRODUCTS];
 export let ordersDb: Order[] = [...MOCK_ORDERS];
-export let usersDb: User[] = [...MOCK_USERS];
+export const usersDb: User[] = [...MOCK_USERS];
 
 export const db = {
   getProducts: () => productsDb,

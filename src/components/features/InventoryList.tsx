@@ -16,6 +16,7 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
+import { Pagination } from "../ui/Pagination";
 import { Select } from "../ui/Select";
 
 export const InventoryList: React.FC = () => {
@@ -30,6 +31,8 @@ export const InventoryList: React.FC = () => {
 
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedStatus, setSelectedStatus] = useState<string>("All");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -99,6 +102,11 @@ export const InventoryList: React.FC = () => {
     ];
   }, [products]);
 
+  // Reset page when filters or search change
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategory, selectedStatus, searchQuery]);
+
   const filteredProducts = products.filter((prod) => {
     const matchesSearch =
       searchQuery === "" ||
@@ -125,6 +133,11 @@ export const InventoryList: React.FC = () => {
 
     return matchesSearch && matchesCategory && matchesStatus;
   });
+
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedProducts = filteredProducts.slice(startIndex, endIndex);
 
   const handleOpenAdd = () => {
     setFormData({
@@ -362,7 +375,7 @@ export const InventoryList: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredProducts.map((prod) => {
+                paginatedProducts.map((prod) => {
                   const margin = calculateMargin(prod.price, prod.cost);
                   const isLow =
                     prod.stock > 0 && prod.stock <= prod.safetyStock;
@@ -559,7 +572,9 @@ export const InventoryList: React.FC = () => {
         {/* Footer info */}
         <div className="px-6 py-4 bg-secondary-50/20 border-t border-secondary-100/60 flex items-center justify-between text-[11px] font-bold text-secondary-400 uppercase tracking-widest">
           <span>
-            Showing {filteredProducts.length} of {products.length} Products
+            Showing {filteredProducts.length > 0 ? startIndex + 1 : 0}-
+            {Math.min(endIndex, filteredProducts.length)} of{" "}
+            {filteredProducts.length} Products (Total: {products.length})
           </span>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
@@ -573,6 +588,11 @@ export const InventoryList: React.FC = () => {
             </span>
           </div>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* Product Form Modal (Shared for Add/Edit) */}
