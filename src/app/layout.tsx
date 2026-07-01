@@ -33,7 +33,9 @@ const LayoutContent: React.FC<RootLayoutProps> = ({ children }) => {
     activeTab === "analytics";
 
   return (
-    <div className="min-h-screen flex flex-col bg-secondary-50 font-sans h-screen overflow-hidden">
+    <div
+      className={`min-h-screen flex flex-col bg-secondary-50 font-sans ${isAdminPage ? "h-screen overflow-hidden" : ""}`}
+    >
       {/* Responsive Navbar only shown on customer storefront */}
       {isShop && !isAuthPage && <Navbar />}
 
@@ -46,9 +48,7 @@ const LayoutContent: React.FC<RootLayoutProps> = ({ children }) => {
           </main>
         </div>
       ) : (
-        <main className="flex-1 flex flex-col w-full overflow-y-auto">
-          {children}
-        </main>
+        <main className="flex-1 flex flex-col w-full">{children}</main>
       )}
 
       {/* Global Footer only shown on customer storefront */}
