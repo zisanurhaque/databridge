@@ -14,8 +14,8 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={`
-        bg-white rounded-2xl border border-secondary-100 shadow-sm overflow-hidden
-        ${hoverable ? "hover:shadow-md hover:border-secondary-200 transition-all duration-200" : ""}
+        bg-white rounded-2xl border border-secondary-100/60 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] overflow-hidden
+        ${hoverable ? "hover:shadow-md hover:border-primary-100/50 transition-all duration-300" : ""}
         ${className}
       `}
       {...props}
@@ -32,7 +32,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => {
   return (
     <div
-      className={`p-5 md:p-6 border-b border-secondary-50 flex flex-col gap-1.5 ${className}`}
+      className={`p-5 md:p-6 border-b border-secondary-100/40 flex flex-col gap-1.5 ${className}`}
       {...props}
     >
       {children}

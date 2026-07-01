@@ -33,20 +33,22 @@ const LayoutContent: React.FC<RootLayoutProps> = ({ children }) => {
     activeTab === "analytics";
 
   return (
-    <div className="min-h-screen flex flex-col bg-secondary-50 font-sans">
+    <div className="min-h-screen flex flex-col bg-secondary-50 font-sans h-screen overflow-hidden">
       {/* Responsive Navbar only shown on customer storefront */}
       {isShop && !isAuthPage && <Navbar />}
 
       {/* Dynamic Main Page Content */}
       {isAdminPage ? (
-        <div className="flex flex-1 overflow-hidden h-screen">
+        <div className="flex flex-1 overflow-hidden">
           <Sidebar />
-          <main className="flex-1 overflow-y-auto bg-secondary-50 h-full relative p-6">
+          <main className="flex-1 overflow-y-auto bg-secondary-50 p-6 overscroll-contain">
             {children}
           </main>
         </div>
       ) : (
-        <main className="flex-1 flex flex-col w-full">{children}</main>
+        <main className="flex-1 flex flex-col w-full overflow-y-auto">
+          {children}
+        </main>
       )}
 
       {/* Global Footer only shown on customer storefront */}

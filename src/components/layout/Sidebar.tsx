@@ -1,24 +1,24 @@
-import React from 'react';
-import { useAppState } from '../../context/AppStateContext';
-import { 
+import React from "react";
+import {
+  FaArrowLeft,
+  FaBox,
+  FaChartBar,
   FaHome,
-  FaBox, 
-  FaShoppingCart, 
-  FaUsers, 
-  FaChartBar, 
-  FaLayerGroup, 
-  FaArrowLeft
-} from 'react-icons/fa';
+  FaLayerGroup,
+  FaShoppingCart,
+  FaUsers,
+} from "react-icons/fa";
+import { useAppState } from "../../context/AppStateContext";
 
 export const Sidebar: React.FC = () => {
   const { activeTab, setActiveTab, unreadAlertCount } = useAppState();
 
   const navItems = [
-    { id: 'dashboard', label: 'Overview', icon: FaHome },
-    { id: 'inventory', label: 'Inventory', icon: FaBox },
-    { id: 'orders', label: 'Orders', icon: FaShoppingCart },
-    { id: 'customers', label: 'Customers', icon: FaUsers },
-    { id: 'analytics', label: 'Analytics', icon: FaChartBar },
+    { id: "dashboard", label: "Overview", icon: FaHome },
+    { id: "inventory", label: "Inventory", icon: FaBox },
+    { id: "orders", label: "Orders", icon: FaShoppingCart },
+    { id: "customers", label: "Customers", icon: FaUsers },
+    { id: "analytics", label: "Analytics", icon: FaChartBar },
   ];
 
   return (
@@ -46,19 +46,23 @@ export const Sidebar: React.FC = () => {
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group ${
-                  isActive 
-                    ? "bg-white shadow-sm border border-secondary-200 text-secondary-900" 
+                  isActive
+                    ? "bg-white shadow-sm border border-secondary-200 text-secondary-900"
                     : "text-secondary-600 hover:bg-white hover:text-secondary-900 border border-transparent hover:border-secondary-100"
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <Icon className={`h-4.5 w-4.5 ${
-                    isActive ? "text-primary-600" : "text-secondary-400 group-hover:text-secondary-600"
-                  }`} />
+                  <Icon
+                    className={`h-4.5 w-4.5 ${
+                      isActive
+                        ? "text-primary-600"
+                        : "text-secondary-400 group-hover:text-secondary-600"
+                    }`}
+                  />
                   <span>{item.label}</span>
                 </div>
 
-                {item.id === 'orders' && unreadAlertCount > 0 && (
+                {item.id === "orders" && unreadAlertCount > 0 && (
                   <span className="bg-primary-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                     {unreadAlertCount}
                   </span>
@@ -71,10 +75,10 @@ export const Sidebar: React.FC = () => {
 
       <div className="p-4 border-t border-secondary-200 flex-shrink-0">
         <button
-          onClick={() => setActiveTab('shop')}
+          onClick={() => setActiveTab("shop")}
           className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-secondary-600 hover:bg-white hover:text-secondary-900 transition-all duration-200 border border-transparent mb-4"
         >
-          <FaArrowLeft className="h-4 w-4 text-secondary-400 group-hover:text-secondary-600" />
+          <FaArrowLeft className="h-4 w-4 text-secondary-400" />
           <span>Back to Storefront</span>
         </button>
 
@@ -93,4 +97,3 @@ export const Sidebar: React.FC = () => {
     </aside>
   );
 };
-
